@@ -58,7 +58,12 @@ jobs:
 
       - name: Install Kyverno CLI
         env:
-          KYVERNO_CLI_VERSION: v1.18.1
+          # v1.18.1 predates CEL-based policy types (ValidatingPolicy,
+          # MutatingPolicy, ImageValidatingPolicy), introduced in Kyverno 1.19.
+          # Pinned to match the deployed cluster's Kyverno app version exactly
+          # (reg.kyverno.io/kyverno/kyverno:v1.20.0) so the CLI's test engine
+          # matches the live admission controller's evaluation engine.
+          KYVERNO_CLI_VERSION: v1.20.0
         run: |
           ARCH=$(uname -m | sed 's/aarch64/arm64/')
           curl -LO "https://github.com/kyverno/kyverno/releases/download/${KYVERNO_CLI_VERSION}/kyverno-cli_${KYVERNO_CLI_VERSION}_linux_${ARCH}.tar.gz"

@@ -113,7 +113,7 @@ gitops-bazel-2026/
 │   │   ├── envoy-ingress.yaml     # nginx nodeport-proxy namespace + NetworkPolicies (envoy-ingress ns)
 │   │   ├── metrics-server.yaml    # Metrics Server — powers kubectl top and HPA (dependsOn cilium)
 │   │   ├── tetragon.yaml          # Tetragon eBPF security observability (dependsOn cilium)
-│   │   ├── kyverno.yaml           # Kyverno admission controller + ClusterPolicies (dependsOn cilium)
+│   │   ├── kyverno.yaml           # Kyverno admission controller (CEL policy engine) (dependsOn cilium)
 │   │   ├── kubescape.yaml         # Kubescape operator — NSA + MITRE continuous scan (dependsOn cilium)
 │   │   ├── falco.yaml             # Falco eBPF runtime detection + Falcosidekick (dependsOn cilium)
 │   │   ├── trivy.yaml             # Trivy Operator — image CVE scanning + VulnerabilityReport CRDs (dependsOn cilium)
@@ -129,10 +129,12 @@ gitops-bazel-2026/
 │   │   │   ├── peerauthentication.yaml  # Mesh-wide PERMISSIVE mTLS; namespace-scoped STRICT overrides
 │   │   │   └── telemetry.yaml    # Telemetry CR: 100% trace sampling via otel extensionProvider
 │   │   ├── prometheus/            # kube-prometheus-stack with Cilium/Istio/Flux/Falco scrape configs
-│   │   ├── kyverno/               # Kyverno ClusterPolicies and CLI unit tests
-│   │   │   ├── policies.yaml      # ClusterPolicies: PSS baseline, image tags, resource limits, priv-escalation
-│   │   │   ├── mutations.yaml     # ClusterPolicy: disable Istio injection on observability Jobs
-│   │   │   └── tests/             # kyverno test suite — 48 offline unit tests (45 validation + 3 mutation)
+│   │   ├── kyverno/               # Kyverno CEL-based policies (policies.kyverno.io/v1) and CLI unit tests
+│   │   │   ├── policies.yaml           # ValidatingPolicy: image tags, resource limits, priv-escalation
+│   │   │   ├── pod-security-baseline.yaml # ValidatingPolicy × 12: one per PSS Baseline control
+│   │   │   ├── mutations.yaml          # MutatingPolicy: disable Istio injection on observability Jobs
+│   │   │   ├── verify-images.yaml      # ImageValidatingPolicy × 3: Cosign keyless signature verification
+│   │   │   └── tests/                  # kyverno test suite — 138 offline unit tests
 │   │   ├── notifications/         # Flux notification controller — GitHub commit status provider + alerts
 │   │   ├── grafana/               # Grafana with dashboards (dependsOn prometheus, loki)
 │   │   │   └── dashboards/        # ConfigMap-provisioned dashboard JSONs
@@ -350,7 +352,7 @@ All version pins shared between the Bazel-wrapped scripts and setup script are s
 
 **Falco uses `modern_ebpf` driver** — KinD nodes are Docker containers; kernel module loading is not possible. The legacy eBPF probe is deprecated as of Falco 0.38. `modern_ebpf` is bundled directly in the Falco binary (no init container required), uses CO-RE (Compile Once, Run Everywhere), and requires only kernel ≥5.8 with BTF — satisfied by all modern KinD hosts. The `falco` namespace is excluded from the Kyverno PSS baseline and privilege-escalation policies because Falco's DaemonSet requires privileged mode and `allowPrivilegeEscalation: true` to attach eBPF probes to the kernel. The same pattern applies to Tetragon.
 
-**Kyverno ClusterPolicies mix Audit and Enforce modes** — `pod-security-baseline` and `disallow-latest-image-tag` run in `validationFailureAction: Audit`; violations are recorded in policy reports but not blocked, enabling progressive hardening. `require-resource-limits` and `disallow-privilege-escalation` run in `Enforce` — pods that omit resource limits or allow privilege escalation are rejected at admission. A fifth policy (`mutate-jobs-disable-istio-injection` in `mutations.yaml`) mutates Job pod templates in the `observability` namespace to suppress Istio sidecar injection on hook Jobs. A sixth policy (`verify-image-signatures` in `verify-images.yaml`) runs in `Audit` mode and uses Cosign keyless verification to confirm that `quay.io/cilium/*` images (Cilium CNI, Hubble Relay, Cilium Envoy, Tetragon) carry a valid signature from the expected GitHub Actions release workflow; `background: false` prevents live registry calls during background scans. System and infrastructure namespaces (`kube-system`, `flux-system`, `istio-system`, `cert-manager`, `kyverno`) are excluded at the webhook level via `config.resourceFilters` — Kyverno never receives admission events for them, which is more efficient than per-policy exclusions. Namespaces requiring partial coverage (`tetragon`, `falco`, `openebs`, `observability`, `envoy-ingress`, `contour`) are excluded only in the specific policies they would violate.
+**Kyverno policies migrated from ClusterPolicy to CEL (policies.kyverno.io/v1)** — Kyverno v1.20 removed the legacy `kyverno.io/v1 ClusterPolicy` engine entirely; every policy here is now one of the CEL-based types: `ValidatingPolicy`, `MutatingPolicy`, or `ImageValidatingPolicy`. The 12 Pod Security Standards Baseline controls (`pod-security-baseline.yaml`) each run as their own `ValidatingPolicy`, adapted from Kyverno's own published policy library, in `validationActions: [Audit]` — reported but not blocked. `disallow-latest-image-tag` also runs in Audit. `require-resource-limits` and `disallow-privilege-escalation` run in `validationActions: [Deny]` — the CEL equivalent of the old `Enforce` — rejecting pods that omit resource limits or allow privilege escalation. `mutate-jobs-disable-istio-injection` (`mutations.yaml`) is a `MutatingPolicy` that suppresses Istio sidecar injection on Job pod templates in the `observability` namespace. `verify-images.yaml` holds three separate `ImageValidatingPolicy` objects — one per signing identity (Cilium core, Cilium Envoy, Tetragon) — since each needs a distinct Cosign keyless OIDC identity; `evaluation.background.enabled: false` prevents live registry calls during background scans. Namespace exclusions that were a single `exclude.resources.namespaces` block per `ClusterPolicy` are now a `matchConstraints.namespaceSelector` (exact names) plus a `matchConditions` CEL expression for the `cilium-test-*` wildcard, since namespace selectors only support exact label matches. System and infrastructure namespaces (`kube-system`, `flux-system`, `istio-system`, `cert-manager`, `kyverno`) are still excluded at the webhook level via `config.resourceFilters`. Namespaces requiring partial coverage (`tetragon`, `falco`, `openebs`, `observability`, `envoy-ingress`, `contour`) are excluded only in the specific policies they would violate.
 
 ## Prerequisites
 
@@ -451,8 +453,11 @@ curl -s -o /dev/null -w "%{http_code}" -H "Host: grafana.local" http://localhost
 #    Dashboards → Istio Mesh
 #    Verify request rate > 0 (generated by load-generator in the demo namespace)
 
-# 8. Verify all five Kyverno ClusterPolicies loaded
-kubectl get clusterpolicies
+# 8. Verify all Kyverno CEL-based policies loaded (19 total: 12 pod-security-baseline
+#    ValidatingPolicy + disallow-latest-image-tag + require-resource-limits +
+#    disallow-privilege-escalation + mutate-jobs-disable-istio-injection
+#    MutatingPolicy + 3 verify-* ImageValidatingPolicy)
+kubectl get validatingpolicies,mutatingpolicies,imagevalidatingpolicies
 
 # 9. Verify BOINC attached to both projects
 kubectl logs -n boinc -l app=boinc --tail=30 | grep -iE "project|attach"
@@ -615,7 +620,7 @@ kubectl logs -n tetragon -l app.kubernetes.io/name=tetragon -c export-stdout | h
 
 ### Policy Unit Tests (Offline — No Cluster Required)
 
-Runs 48 Kyverno CLI tests: 45 covering the four validation ClusterPolicies and 3 covering the mutation policy. The `verify-image-signatures` ClusterPolicy is not covered by offline unit tests — signature verification requires a live registry connection to Rekor and the image registry, so it cannot be exercised with static fixture manifests.
+Runs 138 Kyverno CLI tests: 135 covering the 15 `ValidatingPolicy` objects (12 pod-security-baseline controls + disallow-latest-image-tag + require-resource-limits + disallow-privilege-escalation) across 9 fixture pods, and 3 covering the `mutate-jobs-disable-istio-injection` `MutatingPolicy`. The three `verify-*` `ImageValidatingPolicy` objects are not covered by offline unit tests — signature verification requires a live registry connection to Rekor and the image registry, so it cannot be exercised with static fixture manifests.
 
 ```bash
 bazel run //:test-policies

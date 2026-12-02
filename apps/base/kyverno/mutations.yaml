@@ -1,4 +1,3 @@
----
 # Mutation: Disable Istio sidecar injection on Jobs in the observability namespace.
 #
 # Istio sidecars on short-lived Job pods prevent Job completion — the sidecar
@@ -6,8 +5,8 @@
 # Helm hook Jobs (e.g. kube-prometheus-stack admission-webhook cert management)
 # are the primary trigger. Long-running workloads in observability
 # (Deployments, StatefulSets) still receive sidecars via the namespace label.
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
 metadata:
   name: mutate-jobs-disable-istio-injection
   annotations:
@@ -20,19 +19,28 @@ metadata:
       completion. Deployments and StatefulSets in the namespace continue to
       receive sidecars via the namespace-level istio-injection: enabled label.
 spec:
-  rules:
-    - name: disable-istio-on-observability-jobs
-      match:
-        any:
-          - resources:
-              kinds:
-                - Job
-              namespaces:
-                - observability
-      mutate:
-        patchStrategicMerge:
-          spec:
-            template:
-              metadata:
-                labels:
-                  sidecar.istio.io/inject: "false"
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["jobs"]
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            - observability
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          Object{
+            spec: Object.spec{
+              template: Object.spec.template{
+                metadata: Object.spec.template.metadata{
+                  labels: {"sidecar.istio.io/inject": "false"}
+                }
+              }
+            }
+          }
