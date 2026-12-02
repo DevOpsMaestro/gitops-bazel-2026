@@ -4,6 +4,7 @@ metadata:
   name: kyverno-policy-tests
 policies:
   - ../policies.yaml
+  - ../pod-security-baseline.yaml
 resources:
   - resources/pass-pod.yaml
   - resources/fail-privileged-pod.yaml
@@ -15,292 +16,683 @@ resources:
   - resources/skip-tetragon-pod.yaml
   - resources/skip-falco-pod.yaml
 results:
-  # ── pass-pod: fully compliant — all rules pass ───────────────────────────────
-  - policy: pod-security-baseline
-    rule: baseline
+  # ── Pod Security Standards Baseline (12 ValidatingPolicy objects) ──────────
+  - policy: disallow-privileged-containers
     resources:
       - pass-pod
     kind: Pod
     result: pass
-  - policy: disallow-latest-image-tag
-    rule: require-image-tag
+  - policy: disallow-host-process
     resources:
       - pass-pod
     kind: Pod
     result: pass
-  - policy: disallow-latest-image-tag
-    rule: disallow-latest-tag
+  - policy: disallow-host-namespaces
     resources:
       - pass-pod
     kind: Pod
     result: pass
-  - policy: require-resource-limits
-    rule: check-container-resources
+  - policy: disallow-host-path
     resources:
       - pass-pod
     kind: Pod
     result: pass
-  - policy: disallow-privilege-escalation
-    rule: check-privilege-escalation
+  - policy: disallow-host-ports
     resources:
       - pass-pod
     kind: Pod
     result: pass
-
-  # ── fail-privileged-pod: privileged: true — fails PSS baseline only ──────────
-  - policy: pod-security-baseline
-    rule: baseline
+  - policy: disallow-host-probes
     resources:
-      - fail-privileged-pod
-    kind: Pod
-    result: fail
-  - policy: disallow-latest-image-tag
-    rule: require-image-tag
-    resources:
-      - fail-privileged-pod
+      - pass-pod
     kind: Pod
     result: pass
-  - policy: disallow-latest-image-tag
-    rule: disallow-latest-tag
+  - policy: disallow-proc-mount
     resources:
-      - fail-privileged-pod
+      - pass-pod
     kind: Pod
     result: pass
-  - policy: require-resource-limits
-    rule: check-container-resources
+  - policy: disallow-capabilities
     resources:
-      - fail-privileged-pod
+      - pass-pod
     kind: Pod
     result: pass
-  - policy: disallow-privilege-escalation
-    rule: check-privilege-escalation
+  - policy: disallow-selinux
     resources:
-      - fail-privileged-pod
+      - pass-pod
     kind: Pod
     result: pass
-
-  # ── fail-latest-tag-pod: image: nginx:latest — fails disallow-latest-tag only ─
-  - policy: pod-security-baseline
-    rule: baseline
+  - policy: restrict-apparmor-profiles
+    resources:
+      - pass-pod
+    kind: Pod
+    result: pass
+  - policy: restrict-seccomp
+    resources:
+      - pass-pod
+    kind: Pod
+    result: pass
+  - policy: restrict-sysctls
+    resources:
+      - pass-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-privileged-containers
     resources:
       - fail-latest-tag-pod
     kind: Pod
     result: pass
-  - policy: disallow-latest-image-tag
-    rule: require-image-tag
+  - policy: disallow-host-process
     resources:
       - fail-latest-tag-pod
     kind: Pod
     result: pass
-  - policy: disallow-latest-image-tag
-    rule: disallow-latest-tag
-    resources:
-      - fail-latest-tag-pod
-    kind: Pod
-    result: fail
-  - policy: require-resource-limits
-    rule: check-container-resources
+  - policy: disallow-host-namespaces
     resources:
       - fail-latest-tag-pod
     kind: Pod
     result: pass
-  - policy: disallow-privilege-escalation
-    rule: check-privilege-escalation
+  - policy: disallow-host-path
     resources:
       - fail-latest-tag-pod
     kind: Pod
     result: pass
-
-  # ── fail-no-tag-pod: image: nginx — fails require-image-tag only ─────────────
-  # Note: 'nginx' has no colon so it passes disallow-latest-tag (!*:latest)
-  - policy: pod-security-baseline
-    rule: baseline
+  - policy: disallow-host-ports
+    resources:
+      - fail-latest-tag-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-host-probes
+    resources:
+      - fail-latest-tag-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-proc-mount
+    resources:
+      - fail-latest-tag-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-capabilities
+    resources:
+      - fail-latest-tag-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-selinux
+    resources:
+      - fail-latest-tag-pod
+    kind: Pod
+    result: pass
+  - policy: restrict-apparmor-profiles
+    resources:
+      - fail-latest-tag-pod
+    kind: Pod
+    result: pass
+  - policy: restrict-seccomp
+    resources:
+      - fail-latest-tag-pod
+    kind: Pod
+    result: pass
+  - policy: restrict-sysctls
+    resources:
+      - fail-latest-tag-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-privileged-containers
     resources:
       - fail-no-tag-pod
     kind: Pod
     result: pass
-  - policy: disallow-latest-image-tag
-    rule: require-image-tag
-    resources:
-      - fail-no-tag-pod
-    kind: Pod
-    result: fail
-  - policy: disallow-latest-image-tag
-    rule: disallow-latest-tag
+  - policy: disallow-host-process
     resources:
       - fail-no-tag-pod
     kind: Pod
     result: pass
-  - policy: require-resource-limits
-    rule: check-container-resources
+  - policy: disallow-host-namespaces
     resources:
       - fail-no-tag-pod
     kind: Pod
     result: pass
-  - policy: disallow-privilege-escalation
-    rule: check-privilege-escalation
+  - policy: disallow-host-path
     resources:
       - fail-no-tag-pod
     kind: Pod
     result: pass
-
-  # ── fail-no-limits-pod: no resources block — fails require-resource-limits only
-  - policy: pod-security-baseline
-    rule: baseline
+  - policy: disallow-host-ports
+    resources:
+      - fail-no-tag-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-host-probes
+    resources:
+      - fail-no-tag-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-proc-mount
+    resources:
+      - fail-no-tag-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-capabilities
+    resources:
+      - fail-no-tag-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-selinux
+    resources:
+      - fail-no-tag-pod
+    kind: Pod
+    result: pass
+  - policy: restrict-apparmor-profiles
+    resources:
+      - fail-no-tag-pod
+    kind: Pod
+    result: pass
+  - policy: restrict-seccomp
+    resources:
+      - fail-no-tag-pod
+    kind: Pod
+    result: pass
+  - policy: restrict-sysctls
+    resources:
+      - fail-no-tag-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-privileged-containers
     resources:
       - fail-no-limits-pod
     kind: Pod
     result: pass
-  - policy: disallow-latest-image-tag
-    rule: require-image-tag
+  - policy: disallow-host-process
     resources:
       - fail-no-limits-pod
     kind: Pod
     result: pass
-  - policy: disallow-latest-image-tag
-    rule: disallow-latest-tag
+  - policy: disallow-host-namespaces
     resources:
       - fail-no-limits-pod
     kind: Pod
     result: pass
-  - policy: require-resource-limits
-    rule: check-container-resources
-    resources:
-      - fail-no-limits-pod
-    kind: Pod
-    result: fail
-  - policy: disallow-privilege-escalation
-    rule: check-privilege-escalation
+  - policy: disallow-host-path
     resources:
       - fail-no-limits-pod
     kind: Pod
     result: pass
-
-  # ── fail-priv-escalation-pod: allowPrivilegeEscalation: true ─────────────────
-  - policy: pod-security-baseline
-    rule: baseline
+  - policy: disallow-host-ports
+    resources:
+      - fail-no-limits-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-host-probes
+    resources:
+      - fail-no-limits-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-proc-mount
+    resources:
+      - fail-no-limits-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-capabilities
+    resources:
+      - fail-no-limits-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-selinux
+    resources:
+      - fail-no-limits-pod
+    kind: Pod
+    result: pass
+  - policy: restrict-apparmor-profiles
+    resources:
+      - fail-no-limits-pod
+    kind: Pod
+    result: pass
+  - policy: restrict-seccomp
+    resources:
+      - fail-no-limits-pod
+    kind: Pod
+    result: pass
+  - policy: restrict-sysctls
+    resources:
+      - fail-no-limits-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-privileged-containers
     resources:
       - fail-priv-escalation-pod
     kind: Pod
     result: pass
-  - policy: disallow-latest-image-tag
-    rule: require-image-tag
+  - policy: disallow-host-process
     resources:
       - fail-priv-escalation-pod
     kind: Pod
     result: pass
-  - policy: disallow-latest-image-tag
-    rule: disallow-latest-tag
+  - policy: disallow-host-namespaces
     resources:
       - fail-priv-escalation-pod
     kind: Pod
     result: pass
-  - policy: require-resource-limits
-    rule: check-container-resources
+  - policy: disallow-host-path
     resources:
       - fail-priv-escalation-pod
     kind: Pod
     result: pass
-  - policy: disallow-privilege-escalation
-    rule: check-privilege-escalation
+  - policy: disallow-host-ports
     resources:
       - fail-priv-escalation-pod
     kind: Pod
-    result: fail
-
-  # ── skip-demo-pod: demo namespace — PSS baseline excluded; image-tag rules now
-  # apply (demo exclusion was dropped when httpbin was pinned by digest in item 7).
-  # Digest reference satisfies require-image-tag (*:* matches sha256:) and is not :latest.
-  - policy: pod-security-baseline
-    rule: baseline
+    result: pass
+  - policy: disallow-host-probes
+    resources:
+      - fail-priv-escalation-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-proc-mount
+    resources:
+      - fail-priv-escalation-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-capabilities
+    resources:
+      - fail-priv-escalation-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-selinux
+    resources:
+      - fail-priv-escalation-pod
+    kind: Pod
+    result: pass
+  - policy: restrict-apparmor-profiles
+    resources:
+      - fail-priv-escalation-pod
+    kind: Pod
+    result: pass
+  - policy: restrict-seccomp
+    resources:
+      - fail-priv-escalation-pod
+    kind: Pod
+    result: pass
+  - policy: restrict-sysctls
+    resources:
+      - fail-priv-escalation-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-privileged-containers
     resources:
       - skip-demo-pod
     kind: Pod
-    result: pass
-  - policy: disallow-latest-image-tag
-    rule: require-image-tag
+    result: skip
+  - policy: disallow-host-process
     resources:
       - skip-demo-pod
     kind: Pod
-    result: pass
-  - policy: disallow-latest-image-tag
-    rule: disallow-latest-tag
+    result: skip
+  - policy: disallow-host-namespaces
     resources:
       - skip-demo-pod
     kind: Pod
-    result: pass
-  - policy: require-resource-limits
-    rule: check-container-resources
+    result: skip
+  - policy: disallow-host-path
     resources:
       - skip-demo-pod
     kind: Pod
-    result: pass
-  - policy: disallow-privilege-escalation
-    rule: check-privilege-escalation
+    result: skip
+  - policy: disallow-host-ports
     resources:
       - skip-demo-pod
     kind: Pod
-    result: pass
-
-  # ── skip-tetragon-pod: tetragon namespace — PSS baseline + priv-escalation skip
-  - policy: pod-security-baseline
-    rule: baseline
+    result: skip
+  - policy: disallow-host-probes
+    resources:
+      - skip-demo-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-proc-mount
+    resources:
+      - skip-demo-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-capabilities
+    resources:
+      - skip-demo-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-selinux
+    resources:
+      - skip-demo-pod
+    kind: Pod
+    result: skip
+  - policy: restrict-apparmor-profiles
+    resources:
+      - skip-demo-pod
+    kind: Pod
+    result: skip
+  - policy: restrict-seccomp
+    resources:
+      - skip-demo-pod
+    kind: Pod
+    result: skip
+  - policy: restrict-sysctls
+    resources:
+      - skip-demo-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-privileged-containers
     resources:
       - skip-tetragon-pod
     kind: Pod
     result: skip
+  - policy: disallow-host-process
+    resources:
+      - skip-tetragon-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-host-namespaces
+    resources:
+      - skip-tetragon-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-host-path
+    resources:
+      - skip-tetragon-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-host-ports
+    resources:
+      - skip-tetragon-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-host-probes
+    resources:
+      - skip-tetragon-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-proc-mount
+    resources:
+      - skip-tetragon-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-capabilities
+    resources:
+      - skip-tetragon-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-selinux
+    resources:
+      - skip-tetragon-pod
+    kind: Pod
+    result: skip
+  - policy: restrict-apparmor-profiles
+    resources:
+      - skip-tetragon-pod
+    kind: Pod
+    result: skip
+  - policy: restrict-seccomp
+    resources:
+      - skip-tetragon-pod
+    kind: Pod
+    result: skip
+  - policy: restrict-sysctls
+    resources:
+      - skip-tetragon-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-privileged-containers
+    resources:
+      - skip-falco-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-host-process
+    resources:
+      - skip-falco-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-host-namespaces
+    resources:
+      - skip-falco-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-host-path
+    resources:
+      - skip-falco-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-host-ports
+    resources:
+      - skip-falco-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-host-probes
+    resources:
+      - skip-falco-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-proc-mount
+    resources:
+      - skip-falco-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-capabilities
+    resources:
+      - skip-falco-pod
+    kind: Pod
+    result: skip
+  - policy: disallow-selinux
+    resources:
+      - skip-falco-pod
+    kind: Pod
+    result: skip
+  - policy: restrict-apparmor-profiles
+    resources:
+      - skip-falco-pod
+    kind: Pod
+    result: skip
+  - policy: restrict-seccomp
+    resources:
+      - skip-falco-pod
+    kind: Pod
+    result: skip
+  - policy: restrict-sysctls
+    resources:
+      - skip-falco-pod
+    kind: Pod
+    result: skip
+  # fail-privileged-pod: fails disallow-privileged-containers only; passes the
+  # other 11 baseline controls (nothing else about this pod violates them)
+  - policy: disallow-privileged-containers
+    resources:
+      - fail-privileged-pod
+    kind: Pod
+    result: fail
+  - policy: disallow-host-process
+    resources:
+      - fail-privileged-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-host-namespaces
+    resources:
+      - fail-privileged-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-host-path
+    resources:
+      - fail-privileged-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-host-ports
+    resources:
+      - fail-privileged-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-host-probes
+    resources:
+      - fail-privileged-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-proc-mount
+    resources:
+      - fail-privileged-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-capabilities
+    resources:
+      - fail-privileged-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-selinux
+    resources:
+      - fail-privileged-pod
+    kind: Pod
+    result: pass
+  - policy: restrict-apparmor-profiles
+    resources:
+      - fail-privileged-pod
+    kind: Pod
+    result: pass
+  - policy: restrict-seccomp
+    resources:
+      - fail-privileged-pod
+    kind: Pod
+    result: pass
+  - policy: restrict-sysctls
+    resources:
+      - fail-privileged-pod
+    kind: Pod
+    result: pass
+  # ── disallow-latest-image-tag ────────────────────────────────────────────
   - policy: disallow-latest-image-tag
-    rule: require-image-tag
+    resources:
+      - pass-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-latest-image-tag
+    resources:
+      - fail-privileged-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-latest-image-tag
+    resources:
+      - fail-latest-tag-pod
+    kind: Pod
+    result: fail
+  - policy: disallow-latest-image-tag
+    resources:
+      - fail-no-tag-pod
+    kind: Pod
+    result: fail
+  - policy: disallow-latest-image-tag
+    resources:
+      - fail-no-limits-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-latest-image-tag
+    resources:
+      - fail-priv-escalation-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-latest-image-tag
+    resources:
+      - skip-demo-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-latest-image-tag
     resources:
       - skip-tetragon-pod
     kind: Pod
     result: pass
   - policy: disallow-latest-image-tag
-    rule: disallow-latest-tag
+    resources:
+      - skip-falco-pod
+    kind: Pod
+    result: pass
+  # ── require-resource-limits ──────────────────────────────────────────────
+  - policy: require-resource-limits
+    resources:
+      - pass-pod
+    kind: Pod
+    result: pass
+  - policy: require-resource-limits
+    resources:
+      - fail-privileged-pod
+    kind: Pod
+    result: pass
+  - policy: require-resource-limits
+    resources:
+      - fail-latest-tag-pod
+    kind: Pod
+    result: pass
+  - policy: require-resource-limits
+    resources:
+      - fail-no-tag-pod
+    kind: Pod
+    result: pass
+  - policy: require-resource-limits
+    resources:
+      - fail-no-limits-pod
+    kind: Pod
+    result: fail
+  - policy: require-resource-limits
+    resources:
+      - fail-priv-escalation-pod
+    kind: Pod
+    result: pass
+  - policy: require-resource-limits
+    resources:
+      - skip-demo-pod
+    kind: Pod
+    result: pass
+  - policy: require-resource-limits
     resources:
       - skip-tetragon-pod
     kind: Pod
     result: pass
   - policy: require-resource-limits
-    rule: check-container-resources
     resources:
-      - skip-tetragon-pod
+      - skip-falco-pod
+    kind: Pod
+    result: pass
+  # ── disallow-privilege-escalation ────────────────────────────────────────
+  - policy: disallow-privilege-escalation
+    resources:
+      - pass-pod
     kind: Pod
     result: pass
   - policy: disallow-privilege-escalation
-    rule: check-privilege-escalation
+    resources:
+      - fail-privileged-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-privilege-escalation
+    resources:
+      - fail-latest-tag-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-privilege-escalation
+    resources:
+      - fail-no-tag-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-privilege-escalation
+    resources:
+      - fail-no-limits-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-privilege-escalation
+    resources:
+      - fail-priv-escalation-pod
+    kind: Pod
+    result: fail
+  - policy: disallow-privilege-escalation
+    resources:
+      - skip-demo-pod
+    kind: Pod
+    result: pass
+  - policy: disallow-privilege-escalation
     resources:
       - skip-tetragon-pod
     kind: Pod
     result: skip
-
-  # ── skip-falco-pod: falco namespace — PSS baseline + priv-escalation skip ─────
-  - policy: pod-security-baseline
-    rule: baseline
-    resources:
-      - skip-falco-pod
-    kind: Pod
-    result: skip
-  - policy: disallow-latest-image-tag
-    rule: require-image-tag
-    resources:
-      - skip-falco-pod
-    kind: Pod
-    result: pass
-  - policy: disallow-latest-image-tag
-    rule: disallow-latest-tag
-    resources:
-      - skip-falco-pod
-    kind: Pod
-    result: pass
-  - policy: require-resource-limits
-    rule: check-container-resources
-    resources:
-      - skip-falco-pod
-    kind: Pod
-    result: pass
   - policy: disallow-privilege-escalation
-    rule: check-privilege-escalation
     resources:
       - skip-falco-pod
     kind: Pod
