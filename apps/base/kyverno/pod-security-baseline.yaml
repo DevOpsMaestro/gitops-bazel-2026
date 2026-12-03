@@ -13,6 +13,19 @@
 #   observability — node-exporter uses hostPID, hostNetwork, and hostPath to read /proc and /sys
 #   envoy-ingress — nginx nodeport-proxy runs with hostNetwork to receive traffic on port 8888
 #   falco, demo, boinc, contour, kube-system, cilium-test-* — see individual policy comments upstream
+#
+# The upstream library's matchConstraints.resourceRules include a
+# `pods/ephemeralcontainers` entry (for catching policy violations introduced
+# via `kubectl debug` on an already-running pod) on 10 of these 12 policies.
+# Removed here: Kyverno's own admission-controller ClusterRole (installed by
+# its Helm chart, not something this repo configures) has no RBAC grant for
+# that subresource, which left every policy that referenced it stuck at
+# Ready: false ("missing permissions: get/list/watch pods/ephemeralcontainers")
+# — confirmed via `kubectl describe validatingpolicy <name>`, and the exact
+# 10/12 split matched precisely which policies included the rule. The
+# resourceRule for plain `pods` already covers normal pod admission/updates
+# (where the vast majority of real violations would appear); only the narrow
+# `kubectl debug`-injected-container case loses coverage.
 ---
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
@@ -52,10 +65,6 @@ spec:
       apiVersions: ["v1"]
       operations: ["CREATE", "UPDATE"]
       resources: ["jobs", "cronjobs"]
-    - apiGroups: [""]
-      apiVersions: ["v1"]
-      operations: ["UPDATE"]
-      resources: ["pods/ephemeralcontainers"]
     namespaceSelector:
       matchExpressions:
         - key: kubernetes.io/metadata.name
@@ -122,10 +131,6 @@ spec:
       apiVersions: ["v1"]
       operations: ["CREATE", "UPDATE"]
       resources: ["jobs", "cronjobs"]
-    - apiGroups: [""]
-      apiVersions: ["v1"]
-      operations: ["UPDATE"]
-      resources: ["pods/ephemeralcontainers"]
     namespaceSelector:
       matchExpressions:
         - key: kubernetes.io/metadata.name
@@ -206,10 +211,6 @@ spec:
       apiVersions: ["v1"]
       operations: ["CREATE", "UPDATE"]
       resources: ["jobs", "cronjobs"]
-    - apiGroups: [""]
-      apiVersions: ["v1"]
-      operations: ["UPDATE"]
-      resources: ["pods/ephemeralcontainers"]
     namespaceSelector:
       matchExpressions:
         - key: kubernetes.io/metadata.name
@@ -291,10 +292,6 @@ spec:
       apiVersions: ["v1"]
       operations: ["CREATE", "UPDATE"]
       resources: ["jobs", "cronjobs"]
-    - apiGroups: [""]
-      apiVersions: ["v1"]
-      operations: ["UPDATE"]
-      resources: ["pods/ephemeralcontainers"]
     namespaceSelector:
       matchExpressions:
         - key: kubernetes.io/metadata.name
@@ -360,10 +357,6 @@ spec:
       apiVersions: ["v1"]
       operations: ["CREATE", "UPDATE"]
       resources: ["jobs", "cronjobs"]
-    - apiGroups: [""]
-      apiVersions: ["v1"]
-      operations: ["UPDATE"]
-      resources: ["pods/ephemeralcontainers"]
     namespaceSelector:
       matchExpressions:
         - key: kubernetes.io/metadata.name
@@ -513,10 +506,6 @@ spec:
       apiVersions: ["v1"]
       operations: ["CREATE", "UPDATE"]
       resources: ["jobs", "cronjobs"]
-    - apiGroups: [""]
-      apiVersions: ["v1"]
-      operations: ["UPDATE"]
-      resources: ["pods/ephemeralcontainers"]
     namespaceSelector:
       matchExpressions:
         - key: kubernetes.io/metadata.name
@@ -590,10 +579,6 @@ spec:
       apiVersions: ["v1"]
       operations: ["CREATE", "UPDATE"]
       resources: ["jobs", "cronjobs"]
-    - apiGroups: [""]
-      apiVersions: ["v1"]
-      operations: ["UPDATE"]
-      resources: ["pods/ephemeralcontainers"]
     namespaceSelector:
       matchExpressions:
         - key: kubernetes.io/metadata.name
@@ -674,10 +659,6 @@ spec:
       apiVersions: ["v1"]
       operations: ["CREATE", "UPDATE"]
       resources: ["jobs", "cronjobs"]
-    - apiGroups: [""]
-      apiVersions: ["v1"]
-      operations: ["UPDATE"]
-      resources: ["pods/ephemeralcontainers"]
     namespaceSelector:
       matchExpressions:
         - key: kubernetes.io/metadata.name
@@ -853,10 +834,6 @@ spec:
       apiVersions: ["v1"]
       operations: ["CREATE", "UPDATE"]
       resources: ["jobs", "cronjobs"]
-    - apiGroups: [""]
-      apiVersions: ["v1"]
-      operations: ["UPDATE"]
-      resources: ["pods/ephemeralcontainers"]
     namespaceSelector:
       matchExpressions:
         - key: kubernetes.io/metadata.name
@@ -939,10 +916,6 @@ spec:
       apiVersions: ["v1"]
       operations: ["CREATE", "UPDATE"]
       resources: ["jobs", "cronjobs"]
-    - apiGroups: [""]
-      apiVersions: ["v1"]
-      operations: ["UPDATE"]
-      resources: ["pods/ephemeralcontainers"]
     namespaceSelector:
       matchExpressions:
         - key: kubernetes.io/metadata.name
