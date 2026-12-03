@@ -19,28 +19,45 @@ else
   FAIL=$((FAIL+1))
 fi
 
-printf '[2/4] All ClusterPolicies Ready... '
-NOT_READY=$(kubectl get clusterpolicies --no-headers 2>/dev/null | grep -vc 'Ready')
-TOTAL_POL=$(kubectl get clusterpolicies --no-headers 2>/dev/null | wc -l | tr -d ' ')
+printf '[2/4] All policies.kyverno.io policies ready... '
+# Kyverno v1.20 removed ClusterPolicy entirely; policies now live as
+# ValidatingPolicy/MutatingPolicy/ImageValidatingPolicy (policies.kyverno.io/v1).
+# Each prints its own READY column via a status subresource printer, so we
+# check all three kinds together rather than a single `kubectl get` call.
+NOT_READY=$(kubectl get validatingpolicies,mutatingpolicies,imagevalidatingpolicies \
+     --no-headers 2>/dev/null | grep -c 'false$')
+TOTAL_POL=$(kubectl get validatingpolicies,mutatingpolicies,imagevalidatingpolicies \
+     --no-headers 2>/dev/null | wc -l | tr -d ' ')
 if [ "$TOTAL_POL" -gt 0 ] && [ "$NOT_READY" = "0" ]; then
   printf 'ok (%s policies)\n' "$TOTAL_POL"; PASS=$((PASS+1))
 else
   printf 'FAIL (%s not Ready)\n' "$NOT_READY"
-  kubectl get clusterpolicies --no-headers 2>/dev/null | grep -v 'Ready'
+  kubectl get validatingpolicies,mutatingpolicies,imagevalidatingpolicies --no-headers 2>/dev/null | grep 'false$'
   FAIL=$((FAIL+1))
 fi
 
+# Note: these two checks capture kubectl's output into a variable before
+# grepping it, rather than piping kubectl directly into `grep -q` inside the
+# if-condition. `grep -q` exits as soon as it finds a match, which can send
+# SIGPIPE to the still-writing kubectl process upstream; with `set -o
+# pipefail` active, that SIGPIPE'd non-zero exit from kubectl wins over
+# grep's successful match, making the if-condition false even though the
+# pattern was genuinely found. Confirmed via PIPESTATUS and via Kyverno's own
+# live PolicyViolation events, which showed every dry-run attempt correctly
+# blocked while the piped version still reported FAIL.
 printf '[3/4] Enforce: pod without resource limits is blocked (dry-run)... '
-if printf 'apiVersion: v1\nkind: Pod\nmetadata:\n  name: kyverno-test\n  namespace: default\nspec:\n  containers:\n  - name: t\n    image: busybox:1.36.1\n    securityContext:\n      allowPrivilegeEscalation: false\n' \
-     | kubectl apply --dry-run=server -f - 2>&1 | grep -q 'denied the request'; then
+OUTPUT=$(printf 'apiVersion: v1\nkind: Pod\nmetadata:\n  name: kyverno-test\n  namespace: default\nspec:\n  containers:\n  - name: t\n    image: busybox:1.36.1\n    securityContext:\n      allowPrivilegeEscalation: false\n' \
+     | kubectl apply --dry-run=server -f - 2>&1)
+if printf '%s' "$OUTPUT" | grep -q 'denied the request'; then
   printf 'ok — admission blocked\n'; PASS=$((PASS+1))
 else
   printf 'FAIL — require-resource-limits policy did not block\n'; FAIL=$((FAIL+1))
 fi
 
 printf '[4/4] Enforce: allowPrivilegeEscalation: true is blocked (dry-run)... '
-if printf 'apiVersion: v1\nkind: Pod\nmetadata:\n  name: kyverno-test\n  namespace: default\nspec:\n  containers:\n  - name: t\n    image: busybox:1.36.1\n    securityContext:\n      allowPrivilegeEscalation: true\n    resources:\n      requests:\n        cpu: 100m\n        memory: 64Mi\n      limits:\n        cpu: 100m\n        memory: 64Mi\n' \
-     | kubectl apply --dry-run=server -f - 2>&1 | grep -q 'denied the request'; then
+OUTPUT=$(printf 'apiVersion: v1\nkind: Pod\nmetadata:\n  name: kyverno-test\n  namespace: default\nspec:\n  containers:\n  - name: t\n    image: busybox:1.36.1\n    securityContext:\n      allowPrivilegeEscalation: true\n    resources:\n      requests:\n        cpu: 100m\n        memory: 64Mi\n      limits:\n        cpu: 100m\n        memory: 64Mi\n' \
+     | kubectl apply --dry-run=server -f - 2>&1)
+if printf '%s' "$OUTPUT" | grep -q 'denied the request'; then
   printf 'ok — admission blocked\n'; PASS=$((PASS+1))
 else
   printf 'FAIL — disallow-privilege-escalation policy did not block\n'; FAIL=$((FAIL+1))
@@ -49,4 +66,4 @@ fi
 printf '\n  result: %d/4 checks passed\n' "$PASS"
 [ "$FAIL" = "0" ] \
   && printf '✓ Kyverno admission control test passed\n\n' \
-  || { printf '✗ Some checks failed — run: kubectl get clusterpolicies\n\n'; exit 1; }
+  || { printf '✗ Some checks failed — run: kubectl get validatingpolicies,mutatingpolicies,imagevalidatingpolicies\n\n'; exit 1; }
