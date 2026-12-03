@@ -302,12 +302,12 @@ kubectl get vulnerabilityreports -A
 
 | Tool | What It Captures | Chart Version | App Version |
 |------|-----------------|---------------|-------------|
-| **Prometheus** (`kube-prometheus-stack`) | Metrics — numbers over time (CPU %, request rate, error count) | 87.2.1 | v0.92.0 (operator) |
+| **Prometheus** (`kube-prometheus-stack`) | Metrics — numbers over time (CPU %, request rate, error count) | 94.4.0 | v0.95.2 (operator) |
 | **Grafana** | Dashboards — visual graphs and tables built from Prometheus and Loki data | 10.5.15 | 12.3.1 |
-| **Loki** | Logs — the text output of every container in the cluster | 7.0.0 | 3.6.7 |
+| **Loki** | Logs — the text output of every container in the cluster | 7.7.0 | 3.6.11 |
 | **Promtail** | Log collector — a DaemonSet that reads log files on each node and ships them to Loki | 6.17.1 | 3.5.1 |
 | **Grafana Tempo** | Distributed traces — records the full path a request takes through multiple services | 1.24.4 | 2.9.0 |
-| **OpenTelemetry Collector** | Trace pipeline — receives OTLP trace spans from Istio Envoy sidecars and forwards them to Tempo | 0.159.0 | 0.154.0 |
+| **OpenTelemetry Collector** | Trace pipeline — receives OTLP trace spans from Istio Envoy sidecars and forwards them to Tempo | 0.184.1 | 0.166.0 |
 
 **How they connect:**
 

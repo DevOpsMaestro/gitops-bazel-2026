@@ -70,7 +70,7 @@ sidecar-injected pod. Certificates rotate every 24 hours by default.
 **Feasible today?** ❌ No.
 - Istio 1.30 has no configuration option to change the Citadel CA key algorithm.
 - Replacing Citadel with cert-manager as the Istio CA (via `pilot.ca: privateca`) would
-  allow custom certificate issuance — but cert-manager 1.20 also has no PQC key type support.
+  allow custom certificate issuance — but cert-manager 1.21 also has no PQC key type support.
 - This is the highest-impact cryptographic surface area in the cluster and the most important
   one to revisit as Istio and cert-manager add PQC support.
 
@@ -78,7 +78,7 @@ sidecar-injected pod. Certificates rotate every 24 hours by default.
 
 ### 3. cert-manager (Installed, No Active Issuers)
 
-**Config:** `infrastructure/controllers/cert-manager.yaml` — version v1.20.3
+**Config:** `infrastructure/controllers/cert-manager.yaml` — version v1.21.3
 
 cert-manager is installed as an Istio dependency. No `Certificate`, `Issuer`, or
 `ClusterIssuer` CRDs are deployed — it is not currently issuing any certificates.
