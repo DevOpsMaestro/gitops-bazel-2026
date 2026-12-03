@@ -1,7 +1,7 @@
 # Troubleshooting Guide
 
 Cluster: `flux-kind` · KinD 1.36.1 · 1 control-plane + 2 workers
-Stack: Flux CD · Cilium 1.19 · Hubble · cert-manager 1.20 · OpenEBS 4.x · Istio 1.30 (mesh only) · Contour 1.33 · Metrics Server 3.x · Tetragon 1.7 · Kyverno 3 · Kubescape 1.40 · Falco 9 · Trivy Operator 0.x · kube-prometheus-stack 87 · Grafana 10 (app 12) · Grafana Tempo 1 · OpenTelemetry Collector 0 · BOINC · SOPS + Age · iperf3
+Stack: Flux CD v2.10.1 · Cilium 1.20 · Hubble · cert-manager 1.21 · OpenEBS 4.x · Istio 1.30 (mesh only) · Contour 1.33 · Metrics Server 3.x · Tetragon 1.8 · Kyverno 3 (CEL policies.kyverno.io/v1) · Kubescape 1.42 · Falco 9 · Trivy Operator 0.x · kube-prometheus-stack 94 · Grafana 10 (app 12) · Grafana Tempo 1 · OpenTelemetry Collector 0 · BOINC · SOPS + Age · iperf3
 
 ---
 
