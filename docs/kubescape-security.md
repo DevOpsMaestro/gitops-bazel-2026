@@ -2,6 +2,8 @@
 
 This document records Kubescape scan findings that have been reviewed and formally accepted as intentional design decisions or third-party constraints. Each entry specifies the control identifier, the affected resource, and the rationale for acceptance in lieu of remediation.
 
+Findings 1-3 are additionally suppressed in-cluster via `SecurityException`/`ClusterSecurityException` CRs in `infrastructure/controllers/kubescape-exceptions.yaml`, so the operator's own scan reports reflect the acceptance decisions made here rather than re-flagging them indefinitely. This requires `capabilities.riskAcceptance: enable` in `kubescape.yaml` — without it, the CRDs exist (bundled unconditionally by the chart) but no deployed component has RBAC to read them, so creating one has no effect. Verify after any `kubescape-operator` chart bump that this capability, and the `posture` field on these CRs, are still supported as-is.
+
 ---
 
 ## Accepted Findings — 2026-05-27
@@ -22,7 +24,7 @@ The Grafana Helm chart injects the admin password into the pod via the `GF_SECUR
 - Remediation would require overriding unsupported chart internals or switching to a volume-mounted secret approach, which the Grafana chart does not natively support for admin credentials.
 - Risk is contained to the `observability` namespace within a non-production environment.
 
-**Acceptable mitigation:** The credential is stored as a Kubernetes `Secret` object rather than in plaintext within a ConfigMap or YAML manifest. A `ClusterSecurityException` CR may be introduced to suppress this finding in future automated scans once the Kubescape operator exception API is confirmed stable for the deployed version.
+**Acceptable mitigation:** The credential is stored as a Kubernetes `Secret` object rather than in plaintext within a ConfigMap or YAML manifest. Formally suppressed via a `SecurityException` CR (control `C-0259`, `infrastructure/controllers/kubescape-exceptions.yaml`).
 
 ---
 
@@ -42,7 +44,7 @@ Kubescape flags workloads whose traffic is routed through an ingress controller 
 - The httpbin deployment exists solely as a demonstration workload for generating observable traffic through the Istio service mesh.
 - Access to Grafana and Prometheus is restricted to the developer's local machine by the KinD port-mapping configuration.
 
-**Acceptable mitigation:** The cluster topology (KinD with `extraPortMappings` bound to localhost) prevents any external network exposure. A `ClusterSecurityException` CR may be introduced to suppress this finding in automated scans once the exception API is confirmed stable for the deployed version of the Kubescape operator.
+**Acceptable mitigation:** The cluster topology (KinD with `extraPortMappings` bound to localhost) prevents any external network exposure. Formally suppressed via a `ClusterSecurityException` CR (control `C-0256`, `infrastructure/controllers/kubescape-exceptions.yaml`).
 
 ---
 
@@ -70,7 +72,7 @@ C-0012 scans ConfigMap data for keyword patterns associated with embedded creden
 - Three of the four (`cluster-info`, `cilium-config`, `trivy-operator-config`) are generated entirely by upstream Kubernetes or Helm chart defaults; this repo does not author their content.
 - Real secrets in this repo (Grafana admin credentials, BOINC project credentials) are stored as SOPS-encrypted Kubernetes `Secret` objects — see [SOPS + Age Secrets](sops-age-secrets.md) — never as ConfigMap data.
 
-**Acceptable mitigation:** No remediation needed — there is no credential to remove. A `ClusterSecurityException` CR may be introduced to suppress this finding in automated scans once the exception API is confirmed stable for the deployed version of the Kubescape operator.
+**Acceptable mitigation:** No remediation needed — there is no credential to remove. Formally suppressed via a `ClusterSecurityException` CR (control `C-0012`, `infrastructure/controllers/kubescape-exceptions.yaml`).
 
 ---
 
@@ -96,4 +98,4 @@ This repository was checked for any RBAC object it authors directly. The only `C
 - The practical security benefit is narrower here than the raw finding count suggests: this is a single-operator cluster where the operator already holds full `kubectl` cluster-admin access. Tightening a controller's ServiceAccount mainly defends against the narrower threat of a vulnerability inside that specific controller's own container being used to pivot via its token — a real but much smaller threat surface than a multi-tenant cluster would have.
 - A genuine least-privilege pass is a dedicated project in its own right: ~12 separate chart RBAC overrides, each requiring source-level research into that project's actual permission needs, with real regression risk on every one. Worth doing deliberately if/when this cluster's threat model changes, not as an incremental fix alongside the other findings in this list.
 
-**Acceptable mitigation:** None applied — every flagged grant is already the minimum this cluster's toolset actually requires, either by Kubernetes design or by upstream chart default. Revisit as a dedicated project if this cluster's purpose shifts toward modeling multi-tenant isolation.
+**Acceptable mitigation:** None applied — every flagged grant is already the minimum this cluster's toolset actually requires, either by Kubernetes design or by upstream chart default. Unlike Findings 1-3, this isn't a good fit for a `SecurityException`/`ClusterSecurityException` CR even now that the mechanism is enabled: it's a bulk match against 45-48 individual ServiceAccounts/Groups/Users rather than a handful of named resources, and `match.resources` targets a resource's own kind/name, not the RBAC subjects a binding grants access to. Revisit as a dedicated project if this cluster's purpose shifts toward modeling multi-tenant isolation.

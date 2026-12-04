@@ -1,0 +1,89 @@
+---
+# Formal, in-cluster risk acceptance for the findings documented in
+# docs/kubescape-security.md. Requires capabilities.riskAcceptance: enable in
+# kubescape.yaml (the RBAC grant that lets the posture scanner read these CRDs).
+#
+# Only findings 1-3 from that doc are covered here. Finding 4 (C-0015/C-0007 RBAC
+# findings) is a bulk cross-cutting match against 45-48 individual ServiceAccounts/
+# Groups/Users rather than a small set of named resources, and isn't a good fit for
+# this per-resource exception mechanism — see that doc's own rationale for why it
+# remains accepted via documentation only.
+
+# Finding 1 (C-0259 - Workload with credential access): Grafana's admin password is
+# injected via GF_SECURITY_ADMIN_PASSWORD, a Helm chart-mandated mechanism sourced
+# from a SOPS-encrypted Secret via Flux valuesFrom, not hardcoded.
+apiVersion: kubescape.io/v1beta1
+kind: SecurityException
+metadata:
+  name: grafana-admin-password-env-var
+  namespace: observability
+spec:
+  reason: >-
+    Admin password env var is a Grafana Helm chart-mandated mechanism, sourced from
+    a SOPS-encrypted Kubernetes Secret via Flux's valuesFrom, not hardcoded. See
+    docs/kubescape-security.md, Finding 1.
+  posture:
+    - controlID: "C-0259"
+      action: ignore
+  match:
+    resources:
+      - apiGroup: apps
+        kind: Deployment
+        name: observability-grafana
+---
+# Finding 2 (C-0256 - External facing): these HTTPProxy CRs are only reachable via
+# KinD's extraPortMappings bound to localhost - no public IP or cloud load balancer
+# is involved.
+apiVersion: kubescape.io/v1beta1
+kind: ClusterSecurityException
+metadata:
+  name: localhost-only-ingress-exposure
+spec:
+  reason: >-
+    KinD cluster is reachable only via extraPortMappings bound to localhost; no
+    public IP or cloud load balancer is involved. See docs/kubescape-security.md,
+    Finding 2.
+  posture:
+    - controlID: "C-0256"
+      action: ignore
+  match:
+    resources:
+      - apiGroup: projectcontour.io
+        kind: HTTPProxy
+        name: httpbin
+      - apiGroup: projectcontour.io
+        kind: HTTPProxy
+        name: grafana
+      - apiGroup: projectcontour.io
+        kind: HTTPProxy
+        name: prometheus
+---
+# Finding 3 (C-0012 - Applications credentials in configuration files): keyword
+# matches on field/flag names and upstream chart defaults, not actual credential
+# values. See docs/kubescape-security.md, Finding 3 for the per-resource rationale.
+apiVersion: kubescape.io/v1beta1
+kind: ClusterSecurityException
+metadata:
+  name: configmap-credential-false-positives
+spec:
+  reason: >-
+    Keyword matches on field names (a TLS key file path, feature-flag names, a
+    config-flag substring) and bootstrap-discovery data, not actual credential
+    values. See docs/kubescape-security.md, Finding 3.
+  posture:
+    - controlID: "C-0012"
+      action: ignore
+  match:
+    resources:
+      - apiGroup: ""
+        kind: ConfigMap
+        name: cluster-info
+      - apiGroup: ""
+        kind: ConfigMap
+        name: cilium-config
+      - apiGroup: ""
+        kind: ConfigMap
+        name: trivy-operator-config
+      - apiGroup: ""
+        kind: ConfigMap
+        name: observability-grafana

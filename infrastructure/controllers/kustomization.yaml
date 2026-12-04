@@ -10,6 +10,7 @@ resources:
   - tetragon.yaml
   - kyverno.yaml
   - kubescape.yaml
+  - kubescape-exceptions.yaml
   - falco.yaml
   - metrics-server.yaml
   - trivy.yaml
