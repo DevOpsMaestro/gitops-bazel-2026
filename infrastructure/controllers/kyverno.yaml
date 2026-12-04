@@ -118,8 +118,15 @@ spec:
 
     # Enable PolicyException CRD support. Required for the Falco event-generator
     # test Job, which must run as root (allowPrivilegeEscalation: true) to trigger
-    # Falco syscall rules, while the disallow-privilege-escalation ClusterPolicy
-    # is in Enforce mode. The exception is scoped to the falco-test namespace only.
+    # Falco syscall rules, while the disallow-privilege-escalation ValidatingPolicy
+    # denies that by default. The exception is scoped to the falco-test namespace only.
+    #
+    # Enabling this feature makes the admission controller watch the legacy
+    # kyverno.io/v2 PolicyException API as well as policies.kyverno.io/v1, which is
+    # why a "kyverno.io/v2 PolicyException is deprecated" warning appears in its logs
+    # even though every PolicyException in this repo uses the current API — that
+    # warning is inherent to Kyverno 1.20 whenever this feature is on, not a sign of
+    # a stale resource.
     features:
       policyExceptions:
         enabled: true
