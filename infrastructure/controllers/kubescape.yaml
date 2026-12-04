@@ -43,6 +43,13 @@ spec:
       configurationScan: enable
       continuousScan: enable
       prometheusExporter: enable
+      # Grants the operator/kubescape ClusterRoles RBAC on SecurityException and
+      # ClusterSecurityException CRDs, which the in-cluster posture scanner reads to
+      # suppress matching configuration-scan findings. Without this, those CRDs exist
+      # (chart-bundled unconditionally) but nothing has permission to read them, so
+      # creating one has no effect. See docs/kubescape-security.md for the findings
+      # this is used to formally accept.
+      riskAcceptance: enable
       vulnerabilityScan: disable
       nodeScan: disable
       nodeSbomGeneration: disable
