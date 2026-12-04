@@ -81,13 +81,19 @@ spec:
 
     # ── Resources — Single node KinD ─────────────────────────────────────────────
     # Scale requests/limits for production HA clusters.
+    # 256Mi reliably OOMKilled (exit 137) the main falco container on every node:
+    # modern_ebpf allocates one 8MB ring buffer per 2 host CPUs (3 buffers on these
+    # 6-CPU nodes), on top of Falco's baseline ruleset engine plus the cilium/istio/
+    # prometheus custom exception rules and the three metrics counters enabled above
+    # (resource_utilization_enabled, kernel_event_counters_enabled,
+    # rules_counters_enabled), which push working-set memory well past 256Mi.
     resources:
       requests:
         cpu: 100m
-        memory: 256Mi
+        memory: 512Mi
       limits:
         cpu: 200m
-        memory: 256Mi
+        memory: 512Mi
 
     # ── Falcosidekick — alert routing to Loki ────────────────────────────────────
     # Falco's native outputs are stdout/file/gRPC. Falcosidekick is the official
