@@ -106,7 +106,7 @@ No port-forward required:
 ```text
 http://grafana.local:8080
 Username: admin
-Password: changeme  (set in apps/base/grafana/helmrelease.yaml)
+Password: changeme  (SOPS-encrypted in apps/base/grafana/admin-secret.yaml, wired into helmrelease.yaml via valuesFrom)
 ```
 
 Pre-provisioned dashboards are available under **Dashboards** after login:
@@ -1105,7 +1105,7 @@ No port-forward required via Contour HTTPProxy:
 ```text
 http://grafana.local:8080
 Username: admin
-Password: changeme  (set via adminPassword in apps/base/grafana/helmrelease.yaml)
+Password: changeme  (SOPS-encrypted in apps/base/grafana/admin-secret.yaml, wired into helmrelease.yaml via valuesFrom)
 ```
 
 Or via port-forward for API access:

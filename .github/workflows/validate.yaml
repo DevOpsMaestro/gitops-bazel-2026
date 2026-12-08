@@ -26,6 +26,40 @@ jobs:
         # Catches any secret present in the branch right now.
         # --redact replaces matched secret values with REDACTED in CI log output.
 
+      - name: Verify Secret manifests are SOPS-encrypted
+        run: |
+          # Gitleaks catches generic high-entropy/known-pattern secrets, but an
+          # innocuous-looking plaintext Secret (e.g. password: "changeme123") can
+          # slip past its rules. This check is specific to this repo's actual
+          # workflow: every `kind: Secret` manifest must carry a `sops:` metadata
+          # block, and every value under its stringData/data must be SOPS
+          # ciphertext (ENC[...]), not plaintext. Guards against committing a new
+          # Secret that bypassed `sops --encrypt` entirely, or hand-editing an
+          # already-encrypted file and leaving one field unencrypted.
+          FAIL=0
+          for f in $(grep -rl "^kind: Secret$" --include="*.yaml" . | grep -v "^\./\.git/"); do
+            echo "Checking $f"
+            if ! grep -q "^sops:" "$f"; then
+              echo "::error::$f is a Secret manifest with no sops: block -- not SOPS-encrypted"
+              FAIL=1
+              continue
+            fi
+            BLOCK=$(awk '/^(stringData|data):/{flag=1; next} /^[^ ]/{flag=0} flag' "$f")
+            if [ -n "$BLOCK" ]; then
+              BAD=$(echo "$BLOCK" | grep ":" | grep -v "ENC\[" || true)
+              if [ -n "$BAD" ]; then
+                echo "::error::$f contains unencrypted stringData/data values:"
+                echo "$BAD"
+                FAIL=1
+              fi
+            fi
+          done
+          if [ "$FAIL" = "1" ]; then
+            echo "One or more Secret manifests are not properly SOPS-encrypted."
+            exit 1
+          fi
+          echo "All Secret manifests are SOPS-encrypted."
+
       - name: Setup Flux CLI
         uses: fluxcd/flux2/action@1fd61a06264d71cf445ed55c4f14d401d26a1c64 # v2.8.8
 
