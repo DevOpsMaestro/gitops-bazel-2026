@@ -1,7 +1,10 @@
 ---
-# Overrides the global_prefs.xml delivered by Einstein@Home's scheduler.
+# Overrides the global_prefs.xml delivered by each project's scheduler.
 # BOINC merges this file on top of server prefs at startup, so only the
 # keys listed here are overridden; everything else retains its server value.
+# The init container re-copies this file on every pod start/restart (plain
+# `cp`, not `cp -n`), so edits here take effect on the next rollout without
+# touching project account state.
 #
 # suspend_cpu_usage: 0  disables the "suspend when CPU is busy" policy.
 # Inside a KinD container, BOINC reads /proc/stat from the host machine
@@ -14,6 +17,16 @@
 # is active. BOINC detects keyboard/mouse input on the host (via hostPID)
 # and with the default value of 0 it refuses to run while the Mac is in
 # use. In a dedicated cluster container this check is meaningless.
+#
+# The remaining keys mirror the "Home" computing-preferences venue from the
+# Einstein@Home account website (account/prefs/computing/combined, Home
+# column) as of 2026-12-07, so the container's effective BOINC behavior
+# matches what's configured there instead of defaulting to "Generic".
+# Network rate/transfer-limit fields are intentionally omitted: the website
+# shows them as unset ("---" / "0 Mbytes every 0 days"), and since BOINC
+# treats an explicit 0 on some of those fields as an active zero-byte cap
+# rather than "no limit", applying them here risks silently blocking all
+# network transfers rather than leaving them unrestricted.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -22,6 +35,30 @@ metadata:
 data:
   global_prefs_override.xml: |
     <global_preferences>
-      <suspend_cpu_usage>0</suspend_cpu_usage>
+      <run_on_batteries>1</run_on_batteries>
       <run_if_user_active>1</run_if_user_active>
+      <run_gpu_if_user_active>1</run_gpu_if_user_active>
+      <idle_time_to_run>3</idle_time_to_run>
+      <suspend_if_no_recent_input>0</suspend_if_no_recent_input>
+      <suspend_cpu_usage>0</suspend_cpu_usage>
+      <start_hour>0</start_hour>
+      <end_hour>0</end_hour>
+      <leave_apps_in_memory>1</leave_apps_in_memory>
+      <cpu_scheduling_period_minutes>60</cpu_scheduling_period_minutes>
+      <max_ncpus_pct>100</max_ncpus_pct>
+      <cpu_usage_limit>100</cpu_usage_limit>
+      <disk_max_used_gb>10</disk_max_used_gb>
+      <disk_min_free_gb>2</disk_min_free_gb>
+      <disk_max_used_pct>100</disk_max_used_pct>
+      <disk_interval>60</disk_interval>
+      <vm_max_used_pct>50</vm_max_used_pct>
+      <ram_max_used_busy_pct>80</ram_max_used_busy_pct>
+      <ram_max_used_idle_pct>90</ram_max_used_idle_pct>
+      <work_buf_min_days>0.25</work_buf_min_days>
+      <work_buf_additional_days>0.255</work_buf_additional_days>
+      <confirm_before_connecting>0</confirm_before_connecting>
+      <hangup_if_dialed>0</hangup_if_dialed>
+      <net_start_hour>0</net_start_hour>
+      <net_end_hour>0</net_end_hour>
+      <dont_verify_images>0</dont_verify_images>
     </global_preferences>
