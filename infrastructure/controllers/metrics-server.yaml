@@ -64,13 +64,47 @@ spec:
 
     # Kyverno enforce policy: require-resource-limits applies to this namespace
     # (metrics-server is not in the exclusion list).
+    #
+    # CPU raised from 200m: found this pod in CrashLoopBackOff (74 restarts over
+    # 20 days), exiting 0 ("Completed") on a failed liveness probe, not a panic
+    # or OOM. Events showed every failure mode a too-tight probe produces under
+    # load — connection refused, context deadline exceeded, request canceled,
+    # connection reset by peer, even an occasional HTTP 500 — rather than one
+    # consistent error, which points at timing fragility rather than a single
+    # bug. Same class of issue already fixed for Tempo, Falco, and Kyverno's
+    # controllers this cycle: a resource/probe budget too tight for this
+    # cluster's actual load characteristics, not a code bug in the app itself.
     resources:
       requests:
         cpu: 50m
         memory: 64Mi
       limits:
-        cpu: 200m
+        cpu: 400m
         memory: 256Mi
+
+    # The chart's default livenessProbe/readinessProbe omit timeoutSeconds,
+    # which falls back to Kubernetes' built-in default of 1 second — far too
+    # tight for an HTTPS probe under any momentary CPU throttling or node
+    # latency, and the direct cause of the crash loop above (3 consecutive
+    # 1s-timeout failures at periodSeconds: 10 is only ~30s to tolerate a
+    # single slow response before the kubelet kills the container).
+    livenessProbe:
+      httpGet:
+        path: /livez
+        port: https
+        scheme: HTTPS
+      periodSeconds: 10
+      timeoutSeconds: 10
+      failureThreshold: 3
+    readinessProbe:
+      httpGet:
+        path: /readyz
+        port: https
+        scheme: HTTPS
+      initialDelaySeconds: 20
+      periodSeconds: 10
+      timeoutSeconds: 10
+      failureThreshold: 3
 
     # Kyverno enforce policy: disallow-privilege-escalation applies here.
     containerSecurityContext:
