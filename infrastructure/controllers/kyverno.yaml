@@ -61,6 +61,24 @@ spec:
         limits:
           cpu: 150m
           memory: 192Mi
+    # backgroundController/cleanupController/reportsController CPU limits:
+    # found kyverno-reports-controller in CrashLoopBackOff (335 restarts over
+    # 20 days). Logs showed a clean pattern, not a panic/OOM: it acquires its
+    # leader-election lease, then "Error retrieving lease lock: context
+    # deadline exceeded" / "Failed to renew lease", then exits 0 ("Completed")
+    # by design when it loses leadership — kubelet restarts it and the cycle
+    # repeats. Root cause: request == limit == 100m is Guaranteed QoS with zero
+    # burst headroom, so any real reconciliation burst (reports-controller
+    # aggregates PolicyReports across the whole cluster from both admission and
+    # background scans) throttles the container hard enough to miss the lease
+    # renewal deadline. Same pattern already fixed for Tempo's WAL replay vs.
+    # its liveness probe (apps/base/tempo/helmrelease.yaml) and for Falco's
+    # OOMKilled main container (falco.yaml) — a resource ceiling too tight for
+    # legitimate burst work, not a code bug.
+    # backgroundController and cleanupController show the same 100m-Guaranteed
+    # pattern and elevated restart counts (32, 43) even though not currently
+    # looping — bumped preventively rather than waiting for them to also land
+    # in CrashLoopBackOff.
     backgroundController:
       replicas: 1
       extraArgs:
@@ -70,7 +88,7 @@ spec:
           cpu: 100m
           memory: 128Mi
         limits:
-          cpu: 100m
+          cpu: 200m
           memory: 128Mi
     cleanupController:
       replicas: 1
@@ -81,7 +99,7 @@ spec:
           cpu: 100m
           memory: 128Mi
         limits:
-          cpu: 100m
+          cpu: 200m
           memory: 128Mi
     reportsController:
       replicas: 1
@@ -92,7 +110,7 @@ spec:
           cpu: 100m
           memory: 128Mi
         limits:
-          cpu: 100m
+          cpu: 300m
           memory: 128Mi
 
     # Globally exclude system and infrastructure namespaces at the webhook level.
