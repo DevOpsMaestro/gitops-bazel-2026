@@ -86,13 +86,51 @@ spec:
       # Actual usage is ~9m CPU / 263Mi memory (kubectl top); the limit needs
       # headroom above the observed 263Mi, which the previous (inert) 256Mi
       # limit did not have.
+      #
+      # CPU raised from 300m: found observability-tempo-0 in a 16-day, 1100+
+      # restart CrashLoopBackOff. Root cause was a stale WAL block
+      # (wal/<uuid>+single-tenant+vParquet4, 181 unflushed fragment files, last
+      # written 16 days prior) that never finished replaying on startup before
+      # the liveness probe's default ~60s grace period killed the container —
+      # every restart re-attempted the same replay from scratch and never once
+      # succeeded. Fixed live by deleting that stale WAL block (acceptable:
+      # retention is 24h, so a 16-day-stale block had nothing worth keeping).
+      # 300m was thin for WAL replay work even under normal conditions; raising
+      # it plus the probe timing below (see tempo.livenessProbe/readinessProbe)
+      # gives a real replay a fair chance to finish instead of being killed
+      # mid-flight, which is what let this become stuck in the first place.
       resources:
         requests:
-          cpu: 50m
+          cpu: 100m
           memory: 128Mi
         limits:
-          cpu: 300m
+          cpu: 750m
           memory: 512Mi
+
+      # See the CPU-limit comment above: default initialDelaySeconds (30/20)
+      # with failureThreshold 3 and periodSeconds 10 gives WAL replay on
+      # startup only ~60-50s before the kubelet kills the container on a
+      # failed liveness/readiness probe. That's too tight for replaying a
+      # backlog of unflushed WAL blocks after a restart or a stale ones left
+      # over from a prior crash. Widened to ~4 minutes of grace.
+      livenessProbe:
+        httpGet:
+          path: /ready
+          port: 3200
+        initialDelaySeconds: 180
+        periodSeconds: 10
+        timeoutSeconds: 10
+        failureThreshold: 6
+        successThreshold: 1
+      readinessProbe:
+        httpGet:
+          path: /ready
+          port: 3200
+        initialDelaySeconds: 60
+        periodSeconds: 10
+        timeoutSeconds: 10
+        failureThreshold: 6
+        successThreshold: 1
 
       # Disable anonymous usage reporting.
       reportingEnabled: false
