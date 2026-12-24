@@ -80,9 +80,14 @@ spec:
     # the API server (pods, namespaces, replicasets) before the pipeline is
     # ready — real startup work that the chart's default probe timing doesn't
     # budget for.
+    # Request raised from 50m: kubectl top showed actual usage (128m) well
+    # above the old request, meaning it was relying on unreserved/burst CPU
+    # for normal operation, not just startup. 150m gives it a guaranteed
+    # floor covering real usage; cluster has ample request headroom to spare
+    # (nodes at 45-49% CPU requested).
     resources:
       requests:
-        cpu: 50m
+        cpu: 150m
         memory: 128Mi
       limits:
         cpu: 400m

@@ -105,9 +105,14 @@ spec:
       replicas: 1
       extraArgs:
         v: "1"
+      # Request raised from 100m: kubectl top showed actual usage (143m)
+      # already exceeding the old request, meaning it was relying on
+      # unreserved/burst CPU just to do its normal work, not just during
+      # spikes. 150m gives it a guaranteed floor covering real usage; cluster
+      # has ample request headroom to spare (nodes at 45-49% CPU requested).
       resources:
         requests:
-          cpu: 100m
+          cpu: 150m
           memory: 128Mi
         limits:
           cpu: 300m
