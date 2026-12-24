@@ -69,13 +69,45 @@ spec:
           resources: ["replicasets"]
           verbs: ["get", "watch", "list"]
 
+    # CPU raised from 200m: found this pod in CrashLoopBackOff (99 restarts over
+    # 6 days), exit 143 (SIGTERM from the kubelet) on a failed liveness probe,
+    # not a panic or OOM. Events showed hundreds of "connection refused" on
+    # the health_check port (13133) before each kill. Same class of bug
+    # already fixed for Tempo, Falco, Kyverno's controllers, and metrics-server
+    # this cycle: a resource/probe budget too tight for this cluster's actual
+    # load, not a code bug. Here it's compounded by the k8s_attributes
+    # processor below, which has to establish list/watch informers against
+    # the API server (pods, namespaces, replicasets) before the pipeline is
+    # ready — real startup work that the chart's default probe timing doesn't
+    # budget for.
     resources:
       requests:
         cpu: 50m
         memory: 128Mi
       limits:
-        cpu: 200m
+        cpu: 400m
         memory: 256Mi
+
+    # The chart's default livenessProbe/readinessProbe omit timeoutSeconds and
+    # initialDelaySeconds, which fall back to Kubernetes' built-in defaults of
+    # 1 second and 0 seconds respectively — too tight to tolerate the
+    # k8s_attributes informer startup above under any momentary CPU throttling.
+    livenessProbe:
+      httpGet:
+        port: 13133
+        path: /
+      initialDelaySeconds: 10
+      periodSeconds: 10
+      timeoutSeconds: 10
+      failureThreshold: 3
+    readinessProbe:
+      httpGet:
+        port: 13133
+        path: /
+      initialDelaySeconds: 10
+      periodSeconds: 10
+      timeoutSeconds: 10
+      failureThreshold: 3
 
     # Expose only the ports this cluster uses; disable defaults we don't need.
     ports:
